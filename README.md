@@ -4,7 +4,7 @@
 
   > *Named after இலக்கியம் ("literature"). Ask for anything and Illakiya works out what you need: it researches and writes in Tamil, translates English, cleans up Tanglish or fixes Tamil grammar. Powered by Sarvam AI.*
 
-**Live:** https://illakiya.yazhi.dev · See [NEXT_ACTION.md](./NEXT_ACTION.md) for the roadmap.
+**Live:** https://illakiya.yazhi.dev · Current state and the docs map are in [docs/README.md](./docs/README.md).
 
 </div>
 
