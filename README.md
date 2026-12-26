@@ -108,6 +108,10 @@ Deployment: [docs/DEPLOY.md](./docs/DEPLOY.md).
 
 ---
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for web, Rust, and Android setup and checks.
+
 ## 📜 License & Open Source
 
 Part of the [Yazhi](https://github.com/yazhi-lem) open source ecosystem.  
