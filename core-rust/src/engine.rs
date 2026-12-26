@@ -1,4 +1,4 @@
-use crate::dictionary::Dictionary;
+use crate::dictionary::{Dictionary, DictionaryError};
 use crate::layout::{LayoutDef, LayoutError};
 use crate::sandhi::AdhanSandhi;
 use std::fmt;
@@ -9,6 +9,7 @@ use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 pub enum EngineError {
     LockPoisoned { message: String },
     LayoutInit { message: String },
+    Dictionary { message: String },
 }
 
 impl fmt::Display for EngineError {
@@ -16,6 +17,7 @@ impl fmt::Display for EngineError {
         match self {
             EngineError::LockPoisoned { message } => write!(f, "{}", message),
             EngineError::LayoutInit { message } => write!(f, "{}", message),
+            EngineError::Dictionary { message } => write!(f, "{}", message),
         }
     }
 }
@@ -25,6 +27,14 @@ impl std::error::Error for EngineError {}
 impl From<LayoutError> for EngineError {
     fn from(err: LayoutError) -> Self {
         EngineError::LayoutInit {
+            message: err.to_string(),
+        }
+    }
+}
+
+impl From<DictionaryError> for EngineError {
+    fn from(err: DictionaryError) -> Self {
+        EngineError::Dictionary {
             message: err.to_string(),
         }
     }
@@ -91,7 +101,7 @@ impl KeyboardEngine {
         output
     }
 
-    fn handle_special(&self, state: &mut EngineState, key: &str) -> String {
+    fn handle_special(&self, state: &mut EngineState, key: &str) -> Result<String, EngineError> {
         match key {
             " " | "space" => {
                 let mut output = String::new();
@@ -101,13 +111,13 @@ impl KeyboardEngine {
                     output.push_str(&pending);
                 }
                 if !state.current_word.is_empty() {
-                    self.dict.record_usage_str(&state.current_word);
+                    self.dict.record_usage_str(&state.current_word)?;
                     state.words.push(state.current_word.clone());
                     state.current_word.clear();
                 }
                 output.push(' ');
                 state.buffer.push(' ');
-                output
+                Ok(output)
             }
             "backspace" => {
                 if state.pending_consonant.is_some() {
@@ -118,7 +128,7 @@ impl KeyboardEngine {
                 } else if !state.buffer.is_empty() {
                     state.buffer.pop();
                 }
-                "\x08".to_string()
+                Ok("\x08".to_string())
             }
             "enter" => {
                 let mut output = String::new();
@@ -133,11 +143,11 @@ impl KeyboardEngine {
                 }
                 output.push('\n');
                 state.buffer.push('\n');
-                output
+                Ok(output)
             }
             "nedil" | "swipe_up" => {
                 state.nedil_active = true;
-                String::new()
+                Ok(String::new())
             }
             "clear" => {
                 // Inline reset: avoids re-locking self.state (deadlock)
@@ -146,7 +156,7 @@ impl KeyboardEngine {
                 state.nedil_active = false;
                 state.words.clear();
                 state.current_word.clear();
-                String::new()
+                Ok(String::new())
             }
             _ => {
                 let mut output = String::new();
@@ -158,7 +168,7 @@ impl KeyboardEngine {
                 state.buffer.push_str(key);
                 state.current_word.push_str(key);
                 output.push_str(key);
-                output
+                Ok(output)
             }
         }
     }
@@ -170,7 +180,7 @@ impl KeyboardEngine {
     pub fn new() -> Result<Arc<Self>, EngineError> {
         Ok(Arc::new(Self {
             layout: LayoutDef::load_pm0100()?,
-            dict: Dictionary::new(),
+            dict: Dictionary::new()?,
             sandhi: AdhanSandhi::new(),
             state: std::sync::RwLock::new(EngineState {
                 buffer: String::new(),
@@ -206,7 +216,7 @@ impl KeyboardEngine {
             return Ok(self.handle_consonant(&mut state, &consonant));
         }
 
-        Ok(self.handle_special(&mut state, &key))
+        self.handle_special(&mut state, &key)
     }
 
     pub fn get_suggestions(&self, limit: u32) -> Result<Vec<String>, EngineError> {
@@ -218,7 +228,7 @@ impl KeyboardEngine {
         if let Some(ref pending) = state.pending_consonant {
             prefix.push_str(pending);
         }
-        Ok(self.dict.suggest_prefix(&prefix, limit))
+        Ok(self.dict.suggest_prefix(&prefix, limit)?)
     }
 
     pub fn get_sandhi_suggestion(&self) -> Result<Option<String>, EngineError> {
@@ -250,7 +260,7 @@ impl KeyboardEngine {
         state.buffer.push_str(&suggestion);
         state.current_word = suggestion.clone();
         state.pending_consonant = None;
-        self.dict.record_usage_str(&suggestion);
+        self.dict.record_usage_str(&suggestion)?;
         Ok(suggestion)
     }
 
@@ -470,6 +480,18 @@ mod tests {
         assert!(matches!(
             EngineError::from(layout_err),
             EngineError::LayoutInit { .. }
+        ));
+    }
+
+    #[test]
+    fn test_dictionary_error_maps_to_engine_error() {
+        let dict_err = match Dictionary::from_json("{ invalid json") {
+            Ok(_) => panic!("expected InvalidJson error"),
+            Err(err) => err,
+        };
+        assert!(matches!(
+            EngineError::from(dict_err),
+            EngineError::Dictionary { .. }
         ));
     }
 }
