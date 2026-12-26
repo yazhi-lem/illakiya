@@ -20,10 +20,15 @@ type StreamEvent =
   | { t: 'error'; v: string };
 
 /** Send the conversation to /api/tamil and dispatch streamed NDJSON events. */
-export async function streamChat(turns: ChatTurn[], handlers: StreamHandlers, signal?: AbortSignal): Promise<void> {
+export async function streamChat(
+  turns: ChatTurn[],
+  handlers: StreamHandlers,
+  signal?: AbortSignal,
+  extraHeaders?: Record<string, string>
+): Promise<void> {
   const res = await fetch('/api/tamil', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(extraHeaders ?? {}) },
     body: JSON.stringify({ messages: turns }),
     signal,
   });

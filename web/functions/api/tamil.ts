@@ -51,8 +51,13 @@ const json = (status: number, payload: Record<string, unknown>) =>
   });
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
-  if (!env.SARVAM_API_KEY) {
-    return json(503, { error: 'The Tamil service is not configured yet (missing SARVAM_API_KEY).' });
+  // Stateless BYOK support: accept user-supplied Sarvam key in header without logging or storing it.
+  // Bound strictly to env.SARVAM_BASE_URL (default https://api.sarvam.ai) to prevent SSRF.
+  const byokProvider = request.headers.get('x-provider-id')?.trim().toLowerCase();
+  const byokKey = byokProvider === 'sarvam' ? request.headers.get('x-provider-key')?.trim() : '';
+  const apiKey = byokKey || env.SARVAM_API_KEY;
+  if (!apiKey) {
+    return json(503, { error: 'The Tamil service is not configured yet (add your Sarvam BYOK key or set SARVAM_API_KEY).' });
   }
 
   let body: unknown;
@@ -64,8 +69,9 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const parsed = parseRequest(body);
   if (!parsed.ok) return json(parsed.status, { error: parsed.error });
 
-  const config: SarvamConfig = { apiKey: env.SARVAM_API_KEY, baseUrl: env.SARVAM_BASE_URL };
-  const model = env.SARVAM_MODEL || DEFAULT_MODEL;
+  const config: SarvamConfig = { apiKey, baseUrl: env.SARVAM_BASE_URL };
+  const requestedModel = byokKey ? request.headers.get('x-provider-model')?.trim() : '';
+  const model = requestedModel || env.SARVAM_MODEL || DEFAULT_MODEL;
   const turns = parsed.turns;
   const latest = turns[turns.length - 1];
   const history = turns.slice(0, -1);

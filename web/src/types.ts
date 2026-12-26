@@ -18,6 +18,17 @@ export type Tool = {
 
 export type Source = { url: string; title: string };
 
+export type AvaiMeta = {
+  poet: string;
+  workflow: string;
+  evidenceStatus: string;
+  isAbstained: boolean;
+  abstentionReason?: string;
+  citations: Array<{ verse_id: string; poem?: string; tinai?: string; poet?: string }>;
+  muppalOverall?: boolean;
+  muppalFailed?: string[];
+};
+
 export type Message = {
   id: string;
   role: 'user' | 'assistant';
@@ -29,6 +40,7 @@ export type Message = {
   auto?: boolean;
   searches?: string[];
   sources?: Source[];
+  avai?: AvaiMeta;
   note?: string;
   error?: string;
   pending?: boolean;
