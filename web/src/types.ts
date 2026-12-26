@@ -4,6 +4,9 @@ export type Intent = 'write' | 'research' | 'clean' | 'translate' | 'grammar' | 
 /** Composer modes. `auto` lets Illakiya detect the intent; `translit` runs offline. */
 export type Mode = 'auto' | 'research' | 'clean' | 'translate' | 'grammar' | 'formal' | 'translit';
 
+/** Top-level views in the Tamil-first control plane. */
+export type PlaneView = 'home' | 'learner' | 'examine' | 'type' | 'sarvam' | 'chat';
+
 export type Tool = {
   id: Mode;
   label: string;
