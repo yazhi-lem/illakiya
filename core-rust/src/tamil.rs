@@ -58,6 +58,11 @@ pub fn is_mei(c: char) -> bool {
     is_vallinam(c) || is_mellinam(c) || is_idaiyinam(c)
 }
 
+/// Vowel signs, pulli and the au length mark: they belong to the letter before.
+pub fn is_combining_mark(c: char) -> bool {
+    matches!(c, '\u{0BBE}'..='\u{0BCD}' | '\u{0BD7}')
+}
+
 /// Check if the last character of a string ends in a short vowel sound.
 pub fn ends_with_short_vowel(word: &str) -> bool {
     let chars: Vec<char> = word.chars().collect();

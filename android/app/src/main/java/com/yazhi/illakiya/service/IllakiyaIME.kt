@@ -72,7 +72,8 @@ class IllakiyaIME : InputMethodService(), LifecycleOwner, SavedStateRegistryOwne
                             val output = engine.processInput(keyCode)
                             
                             if (keyCode == "backspace") {
-                                deleteLastChar()
+                                // One \u0008 for each code point to delete
+                                deleteBeforeCursor(output.length)
                             } else if (output.isNotEmpty() && output != "\u0008") {
                                 commitText(output)
                             }
@@ -123,8 +124,8 @@ class IllakiyaIME : InputMethodService(), LifecycleOwner, SavedStateRegistryOwne
         currentInputConnection?.commitText(text, 1)
     }
 
-    private fun deleteLastChar() {
-        currentInputConnection?.deleteSurroundingText(1, 0)
+    private fun deleteBeforeCursor(count: Int) {
+        if (count > 0) currentInputConnection?.deleteSurroundingText(count, 0)
     }
 
     override fun onDestroy() {
