@@ -1,6 +1,7 @@
 use crate::dictionary::{Dictionary, DictionaryError};
 use crate::layout::{LayoutDef, LayoutError};
 use crate::sandhi::AdhanSandhi;
+use crate::tamil;
 use std::fmt;
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
@@ -101,6 +102,34 @@ impl KeyboardEngine {
         output
     }
 
+    /// Delete one whole letter. Returns one `\x08` for each code point the
+    /// host must delete from its own text field.
+    fn delete_letter(&self, state: &mut EngineState) -> String {
+        // A pending consonant has not reached the host yet.
+        if state.pending_consonant.take().is_some() {
+            return String::new();
+        }
+        if state.buffer.is_empty() {
+            // Text typed before this session: let the host delete one.
+            return "\x08".to_string();
+        }
+        let mut removed = 0;
+        while let Some(c) = state.buffer.pop() {
+            removed += 1;
+            if !tamil::is_combining_mark(c) {
+                break;
+            }
+        }
+        // Re-derive the words, so deleting a space reopens the last word.
+        let tail = state.buffer.rfind(char::is_whitespace).map_or(0, |i| i + 1);
+        state.words = state.buffer[..tail]
+            .split_whitespace()
+            .map(str::to_string)
+            .collect();
+        state.current_word = state.buffer[tail..].to_string();
+        "\x08".repeat(removed)
+    }
+
     fn handle_special(&self, state: &mut EngineState, key: &str) -> Result<String, EngineError> {
         match key {
             " " | "space" => {
@@ -119,17 +148,7 @@ impl KeyboardEngine {
                 state.buffer.push(' ');
                 Ok(output)
             }
-            "backspace" => {
-                if state.pending_consonant.is_some() {
-                    state.pending_consonant = None;
-                } else if !state.current_word.is_empty() {
-                    state.current_word.pop();
-                    state.buffer.pop();
-                } else if !state.buffer.is_empty() {
-                    state.buffer.pop();
-                }
-                Ok("\x08".to_string())
-            }
+            "backspace" => Ok(self.delete_letter(state)),
             "enter" => {
                 let mut output = String::new();
                 if let Some(pending) = state.pending_consonant.take() {
@@ -340,6 +359,51 @@ mod tests {
         eng.process_input("q".to_string()).unwrap();
         eng.process_input("nedil".to_string()).unwrap();
         assert_eq!(eng.process_input("z".to_string()).unwrap(), "கா");
+    }
+
+    fn type_keys(keys: &[&str]) -> Arc<KeyboardEngine> {
+        let eng = KeyboardEngine::new().unwrap();
+        for key in keys {
+            eng.process_input(key.to_string()).unwrap();
+        }
+        eng
+    }
+
+    #[test]
+    fn test_backspace_removes_whole_letter() {
+        // க, கொ
+        let eng = type_keys(&["q", "z", "q", "b"]);
+        assert_eq!(eng.get_buffer().unwrap(), "ககொ");
+        assert_eq!(eng.process_input("backspace".into()).unwrap(), "\x08\x08");
+        assert_eq!(eng.get_buffer().unwrap(), "க");
+        assert_eq!(eng.get_current_word().unwrap(), "க");
+    }
+
+    #[test]
+    fn test_backspace_drops_pending_consonant_only() {
+        let eng = type_keys(&["z", "q"]);
+        assert_eq!(eng.process_input("backspace".into()).unwrap(), "");
+        assert_eq!(eng.get_buffer().unwrap(), "அ");
+    }
+
+    #[test]
+    fn test_backspace_over_space_reopens_word() {
+        let eng = type_keys(&["q", "z", "space"]);
+        eng.process_input("backspace".into()).unwrap();
+        assert_eq!(eng.get_current_word().unwrap(), "க");
+        assert!(eng.state.read().unwrap().words.is_empty());
+    }
+
+    #[test]
+    fn test_backspace_on_empty_engine_asks_host_to_delete() {
+        let eng = type_keys(&[]);
+        assert_eq!(eng.process_input("backspace".into()).unwrap(), "\x08");
+    }
+
+    #[test]
+    fn test_nedil_on_vowel_without_long_form() {
+        let eng = type_keys(&["nedil"]);
+        assert_eq!(eng.process_input("n".into()).unwrap(), "ஐ");
     }
 
     #[test]

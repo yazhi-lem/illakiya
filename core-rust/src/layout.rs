@@ -80,12 +80,14 @@ impl LayoutDef {
     }
 
     pub fn any_vowel_lookup(&self, key: &str, is_long: bool) -> Option<&String> {
-        if is_long {
+        let long = if is_long {
             self.vowel_long_lookup(key)
         } else {
-            self.vowel_lookup(key)
-                .or_else(|| self.vowel_special_lookup(key))
-        }
+            None
+        };
+        // ஐ and ஔ have no long form, so a swipe on them types the same vowel.
+        long.or_else(|| self.vowel_lookup(key))
+            .or_else(|| self.vowel_special_lookup(key))
     }
 
     pub fn combine(&self, consonant: &str, vowel: &str) -> Option<&String> {
