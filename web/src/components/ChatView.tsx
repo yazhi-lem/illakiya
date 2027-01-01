@@ -78,7 +78,9 @@ export default function ChatView({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (!busy) save(CHAT_KEY, JSON.stringify(messages.slice(-MAX_KEPT)));
   }, [messages, busy]);
-  useEffect(() => saveNotes(notes), [notes]);
+  useEffect(() => {
+    saveNotes(notes);
+  }, [notes]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useLayoutEffect(() => {

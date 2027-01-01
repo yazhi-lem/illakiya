@@ -34,15 +34,6 @@ const TILES: Tile[] = [
     badge: 'ஆஃப்லைன் · Offline',
   },
   {
-    view: 'type',
-    icon: '⌨️',
-    titleTa: 'Tanglish → தமிழ்',
-    titleEn: 'Quick Type',
-    bodyTa: 'Tanglish-ல் தட்டச்சு செய்தால் உடனே தமிழ் — இணையம் தேவையில்லை.',
-    bodyEn: 'Type in Tanglish and get Tamil instantly — no network needed.',
-    badge: 'ஆஃப்லைன் · Offline',
-  },
-  {
     view: 'sarvam',
     icon: '🛰️',
     titleTa: 'சர்வம் நிலை',
@@ -87,22 +78,7 @@ export function HomeView({
   return (
     <div className="planeInner">
       <section className="controlHero">
-        <p className="kicker">{t(uiLang, 'தமிழ் முதலில்', 'Tamil first')}</p>
-        <h1>{t(uiLang, 'இலக்கியா கட்டுப்பாட்டு மையம்', 'The Illakiya control plane')}</h1>
-        <p className="heroLede">
-          {t(
-            uiLang,
-            'தமிழ் முதலில், மற்ற இந்திய மொழிகள் அடுத்து. படித்து, ஒட்டிப் பார்த்து, ஒப்பிட்டுப் பாருங்கள் — புரியும் வரை!',
-            'Tamil goes first, other Indic languages follow right behind. Read, paste, examine and compare — until it clicks!'
-          )}
-        </p>
-        <p className="heroSub">
-          {t(
-            uiLang,
-            'இந்திய மொழிகளுக்கான தமிழ்-முதன்மை விளையாட்டுப் பெட்டி. கணக்கு வேண்டாம்; இணையம் இல்லாமலும் நிறைய வேலை செய்யும்.',
-            'A Tamil-first play box for Indic languages. No sign-up, and plenty of it still works offline.'
-          )}
-        </p>
+        <h1>{t(uiLang, 'கருவிகள்', 'Tools')}</h1>
       </section>
 
       <div className="tiles" role="list">

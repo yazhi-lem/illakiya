@@ -10,7 +10,17 @@
 
 ---
 
-## ✍️ How it works
+## 📝 The writer
+
+The site opens on a Tamil page. Documents are kept in the browser, and can be copied or downloaded as text. Type in one of three ways:
+
+- **Tanglish** converts as you type (`vaNakkam` → வணக்கம்).
+- **விசைப்பலகை** is the on-screen PM0100 keyboard; swipe up on a vowel for its long form. A physical keyboard follows the same layout.
+- **நேரடி** leaves your own Tamil keyboard alone.
+
+Dictionary words that complete the current word appear under the page. The other tools are behind **கருவிகள்**.
+
+## ✍️ Ask Illakiya
 
 One centred box. Type, ask or paste anything and press Enter. Illakiya works out what you need, answers above the box, and you keep typing below to follow up ("shorter", "make it formal", "add a conclusion").
 
@@ -54,7 +64,7 @@ graph LR
 ```bash
 cd web && npm ci
 npm test            # unit tests
-npm run dev         # UI on http://localhost:5173 (Tanglish tool works offline)
+npm run dev         # UI on http://localhost:5173 (the writer works offline)
 ```
 
 To run the Sarvam-powered modes locally, put your key in `web/.dev.vars` (git-ignored):

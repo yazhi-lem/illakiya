@@ -31,7 +31,7 @@ const newId = () =>
     ? crypto.randomUUID()
     : `note-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
 
-function firstLineTitle(body: string): string {
+export function noteTitle(body: string): string {
   const line = body
     .normalize('NFC')
     .split('\n')
@@ -58,11 +58,13 @@ export function loadNotes(): LocalNote[] {
   }
 }
 
-export function saveNotes(notes: LocalNote[]): void {
+/** Returns false when storage is full or disabled. */
+export function saveNotes(notes: LocalNote[]): boolean {
   try {
     window.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    return true;
   } catch {
-    /* storage quota or disabled */
+    return false;
   }
 }
 
@@ -80,7 +82,7 @@ export function createNote(input: {
   const tags = Array.from(new Set((input.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)));
   return {
     id: newId(),
-    title: input.title?.trim() || firstLineTitle(body),
+    title: input.title?.trim() || noteTitle(body),
     body,
     ...(input.sourceText?.trim() ? { sourceText: input.sourceText.normalize('NFC').trim() } : {}),
     lang: input.lang || 'ta-IN',

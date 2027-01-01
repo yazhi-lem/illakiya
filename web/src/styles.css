@@ -1286,3 +1286,137 @@ a {
     align-items: flex-start;
   }
 }
+
+/* ---------- Writer ---------- */
+
+.writer {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.writerBar,
+.writerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.writerActions {
+  margin-left: auto;
+}
+
+.writerStatus {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.docSelect {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sheet {
+  flex: 1;
+  min-height: 140px;
+  width: 100%;
+  resize: none;
+  padding: 18px 20px;
+  font-family: inherit;
+  line-height: 1.9;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.writerScroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.toolsBtn {
+  margin-left: auto;
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .planeBar .barBy,
+  .planeBar .logo {
+    display: none;
+  }
+
+  .planeBar .langBtn {
+    padding: 2px 8px;
+  }
+}
+
+.suggestRow {
+  display: flex;
+  gap: 6px;
+  min-height: 36px;
+  overflow-x: auto;
+}
+
+.suggestChip {
+  flex: none;
+  min-height: 36px;
+  padding: 2px 14px;
+  background: var(--tint);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.osk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+}
+
+.oskRow {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.oskKey {
+  flex: 1;
+  min-width: 0;
+  max-width: 64px;
+  min-height: 46px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  touch-action: none;
+}
+
+.oskKey.wide {
+  flex: 1.5;
+  max-width: 96px;
+}
+
+.oskKey.space {
+  flex: 6;
+  max-width: 420px;
+}
+
+.oskKey:active,
+.oskKey.on {
+  background: var(--cobalt);
+  color: #fff;
+}
