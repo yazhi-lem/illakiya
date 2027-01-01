@@ -3,21 +3,20 @@ import ChatView from './components/ChatView';
 import { HomeView } from './components/HomeView';
 import { LearnerView } from './components/LearnerView';
 import { PasteExamineView } from './components/PasteExamineView';
-import { QuickTypeView } from './components/QuickTypeView';
 import { SarvamStatusView } from './components/SarvamStatusView';
+import { WriterView } from './components/WriterView';
 import { fetchSarvamStatus, type SarvamStatus } from './lib/sarvam-client';
 import { t, type UiLang } from './lib/ui';
 import type { PlaneView } from './types';
 
-const VIEW_TITLES: Record<Exclude<PlaneView, 'home' | 'chat'>, { ta: string; en: string }> = {
+const VIEW_TITLES: Record<Exclude<PlaneView, 'write' | 'home' | 'chat'>, { ta: string; en: string }> = {
   learner: { ta: 'கற்றுக்கொள்', en: 'Learner' },
   examine: { ta: 'ஒட்டிப் பார்', en: 'Paste → Examine → Analogy' },
-  type: { ta: 'Tanglish → தமிழ்', en: 'Quick Type' },
   sarvam: { ta: 'சர்வம் நிலை', en: 'Sarvam status' },
 };
 
 export default function App() {
-  const [view, setView] = useState<PlaneView>('home');
+  const [view, setView] = useState<PlaneView>('write');
   const [uiLang, setUiLang] = useState<UiLang>('ta');
   const [status, setStatus] = useState<SarvamStatus | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -46,21 +45,25 @@ export default function App() {
     );
   }
 
-  const toolTitle = view === 'home' ? null : view === 'sarvam' ? null : VIEW_TITLES[view];
+  const toolTitle = view === 'write' || view === 'home' || view === 'sarvam' ? null : VIEW_TITLES[view];
 
   return (
     <main className="app plane">
       <header className="planeBar">
         <div className="barLeft">
-          {view !== 'home' ? (
+          {view === 'home' ? (
+            <button type="button" className="ghostBtn small" onClick={() => setView('write')}>
+              ← {t(uiLang, 'எழுது', 'Write')}
+            </button>
+          ) : view !== 'write' ? (
             <button type="button" className="ghostBtn small" onClick={() => setView('home')}>
-              ← {t(uiLang, 'முகப்பு', 'Home')}
+              ← {t(uiLang, 'கருவிகள்', 'Tools')}
             </button>
           ) : null}
           <div className="barBrand">
             <Logo size={28} />
             <span className="barName">இலக்கியா</span>
-            {view === 'home' ? (
+            {view === 'home' || view === 'write' ? (
               <span className="barBy">{t(uiLang, 'யாழி · தமிழ் முதலில்', 'by Yazhi · Tamil first')}</span>
             ) : toolTitle ? (
               <span className="barBy">· {t(uiLang, toolTitle.ta, toolTitle.en)}</span>
@@ -69,6 +72,11 @@ export default function App() {
             ) : null}
           </div>
         </div>
+        {view === 'write' ? (
+          <button type="button" className="ghostBtn small toolsBtn" onClick={() => setView('home')}>
+            {t(uiLang, 'கருவிகள்', 'Tools')}
+          </button>
+        ) : null}
         <div className="langToggle" role="group" aria-label="Interface language">
           <button
             type="button"
@@ -88,11 +96,11 @@ export default function App() {
           </button>
         </div>
       </header>
-      <div className="planeScroll" ref={scrollRef}>
+      <div className={view === 'write' ? 'planeScroll writerScroll' : 'planeScroll'} ref={scrollRef}>
+        {view === 'write' ? <WriterView uiLang={uiLang} /> : null}
         {view === 'home' ? <HomeView uiLang={uiLang} onOpen={setView} status={status} /> : null}
         {view === 'learner' ? <LearnerView uiLang={uiLang} status={status} /> : null}
         {view === 'examine' ? <PasteExamineView uiLang={uiLang} /> : null}
-        {view === 'type' ? <QuickTypeView uiLang={uiLang} /> : null}
         {view === 'sarvam' ? (
           <SarvamStatusView uiLang={uiLang} status={status} onRefresh={refreshStatus} />
         ) : null}
