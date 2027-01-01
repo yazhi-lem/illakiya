@@ -134,6 +134,9 @@ impl Dictionary {
             }
         }
         candidates.sort_by_key(|c| std::cmp::Reverse(c.1));
+        // The word list has repeated entries; offer each word once.
+        let mut seen = std::collections::HashSet::new();
+        candidates.retain(|(word, _)| seen.insert(word.clone()));
         candidates.truncate(limit as usize);
         Ok(candidates.into_iter().map(|(w, _)| w).collect())
     }
@@ -199,6 +202,14 @@ impl Dictionary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_suggestions_are_unique() {
+        let dict = Dictionary::new().unwrap();
+        let words = dict.suggest("தமி".into(), 50).unwrap();
+        let unique: std::collections::HashSet<_> = words.iter().collect();
+        assert_eq!(unique.len(), words.len(), "{words:?}");
+    }
 
     #[test]
     fn test_new_loads_embedded_dictionary() {

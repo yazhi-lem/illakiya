@@ -19,6 +19,10 @@ const KEY_H: f32 = 48.0;
 const GAP: f32 = 4.0;
 const BOARD_W: f32 = 10.0 * KEY_W + 9.0 * GAP;
 
+/// Element keys of the suggestion chips; also how many are shown.
+const CHIPS: [&str; 3] = ["suggestion-0", "suggestion-1", "suggestion-2"];
+const CHIP_H: f32 = 36.0;
+
 const FONT: &[u8] = include_bytes!("../fonts/NotoSansTamil-Regular.ttf");
 
 struct Keyboard {
@@ -30,6 +34,8 @@ pub struct State {
     keyboard: Result<Keyboard, String>,
     pub text: String,
     pub nedil: bool,
+    /// Dictionary words that complete the word being typed.
+    pub suggestions: Vec<String>,
 }
 
 impl Default for State {
@@ -44,6 +50,7 @@ impl Default for State {
             keyboard,
             text: String::new(),
             nedil: false,
+            suggestions: Vec::new(),
         }
     }
 }
@@ -60,12 +67,33 @@ impl State {
             Ok::<_, illakiya_core::engine::EngineError>((
                 kb.engine.get_buffer()?,
                 kb.engine.is_nedil_active()?,
+                kb.engine.get_suggestions(CHIPS.len() as u32)?,
             ))
         })();
         match result {
-            Ok((text, nedil)) => {
+            Ok((text, nedil, suggestions)) => {
                 self.text = text;
                 self.nedil = nedil;
+                self.suggestions = suggestions;
+            }
+            Err(e) => self.keyboard = Err(e.to_string()),
+        }
+    }
+
+    /// Replace the word being typed with a suggestion.
+    pub fn accept(&mut self, index: usize) {
+        let Ok(kb) = &self.keyboard else { return };
+        let Some(word) = self.suggestions.get(index) else {
+            return;
+        };
+        match kb
+            .engine
+            .accept_suggestion(word.clone())
+            .and_then(|_| kb.engine.get_buffer())
+        {
+            Ok(text) => {
+                self.text = text;
+                self.suggestions.clear();
             }
             Err(e) => self.keyboard = Err(e.to_string()),
         }
@@ -133,6 +161,27 @@ fn cap(id: &'static str, label: String, name: String, width: f32, lit: bool) -> 
         .child(text(label).font(type_::TITLE).color(t.text))
 }
 
+/// The strip above the keys. Its height is fixed so the keys do not move.
+fn suggestion_bar(s: &State) -> El {
+    let t = tok::theme(true);
+    let mut bar = row().size(BOARD_W, CHIP_H).gap(GAP);
+    for (i, (id, word)) in CHIPS.iter().zip(&s.suggestions).enumerate() {
+        bar = bar.child(
+            el().key(*id)
+                .role("button")
+                .label(word.clone())
+                .focusable(true)
+                .size((BOARD_W - 2.0 * GAP) / 3.0, CHIP_H)
+                .radius(8.0)
+                .fill(t.control_off)
+                .center()
+                .on_press(move |s: &mut State| s.accept(i))
+                .child(text(word.clone()).color(t.text)),
+        );
+    }
+    bar
+}
+
 fn letter_cap(s: &State, layout: &LayoutDef, key: &'static str) -> El {
     let label = layout
         .any_vowel_lookup(key, s.nedil)
@@ -194,7 +243,7 @@ fn view(s: &State, _: &mut Cx<State>) -> El {
             .child(cap("enter", "⏎".into(), "Enter".into(), 72.0, false)),
     );
 
-    page.child(paper).child(board)
+    page.child(paper).child(suggestion_bar(s)).child(board)
 }
 
 /// A filled page, for headless screenshots (`--snap out.png --scene typed`).
@@ -290,6 +339,23 @@ mod tests {
             touch(&mut rt, key, 0.0);
         }
         assert_eq!(rt.state.text, "க");
+    }
+
+    #[test]
+    fn tapping_a_suggestion_completes_the_word() {
+        let mut rt = runtime();
+        for key in ["u", "z", "p", "x"] {
+            touch(&mut rt, key, 0.0);
+        }
+        let i = rt
+            .state
+            .suggestions
+            .iter()
+            .position(|w| w == "தமிழ்")
+            .expect("தமிழ் is suggested for தமி");
+        touch(&mut rt, CHIPS[i], 0.0);
+        assert_eq!(rt.state.text, "தமிழ்");
+        assert!(rt.state.suggestions.is_empty());
     }
 
     #[test]

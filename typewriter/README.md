@@ -4,7 +4,8 @@ The PM0100 keyboard drawn with [Rune](https://github.com/anomalyco/rune),
 composing Tamil through `core-rust`.
 
 Tap a key to type it. Swipe up on a vowel, or press ⇧ first, for its long
-(நெடில்) form. A physical keyboard follows the same layout; Shift gives நெடில்.
+(நெடில்) form. Dictionary words appear above the keys; tap one to complete
+the word. A physical keyboard follows the same layout; Shift gives நெடில்.
 
 ```bash
 cd typewriter

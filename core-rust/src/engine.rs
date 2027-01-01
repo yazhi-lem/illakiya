@@ -245,7 +245,9 @@ impl KeyboardEngine {
         }
         let mut prefix = state.current_word.clone();
         if let Some(ref pending) = state.pending_consonant {
-            prefix.push_str(pending);
+            // The vowel is not typed yet, so match the consonant with any
+            // vowel: pending ம் still finds தமிழ்.
+            prefix.push_str(pending.trim_end_matches('\u{0BCD}'));
         }
         Ok(self.dict.suggest_prefix(&prefix, limit)?)
     }
@@ -419,6 +421,14 @@ mod tests {
             "Expected suggestion containing 'தமிழ', got: {:?}",
             suggestions
         );
+    }
+
+    #[test]
+    fn test_suggestions_with_pending_consonant() {
+        // த then a pending ம்
+        let eng = type_keys(&["u", "z", "p"]);
+        let suggestions = eng.get_suggestions(50).unwrap();
+        assert!(suggestions.iter().any(|s| s == "தமிழ்"), "{suggestions:?}");
     }
 
     #[test]
