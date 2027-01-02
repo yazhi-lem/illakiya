@@ -6,12 +6,14 @@ Scope: the agent and developer harness for changing `illakiya`. Read this before
 
 ## Read order
 
-1. [`CONTRIBUTING.md`](./CONTRIBUTING.md) — web, Rust core and Android commands; PR expectations.
-2. [`README.md`](./README.md) — product, live URL, architecture.
-3. [`docs/README.md`](./docs/README.md) — current docs index, rules for new docs.
-4. [`docs/ANDROID_SETTINGS_GUIDE.md`](./docs/ANDROID_SETTINGS_GUIDE.md) — keyboard and settings structure.
-5. [`docs/SPEC_NATIVE_V2.md`](./docs/SPEC_NATIVE_V2.md) and [`docs/BRIDGE.md`](./docs/BRIDGE.md) — native scope and Kotlin ↔ Rust bridge.
-6. [`skills/README.md`](./skills/README.md) — repo-local skills pointer.
+1. [`YAZHI.md`](./YAZHI.md) — identity: vision, mission, ownership, contribution, final goals.
+2. [`.yazhi/README.md`](./.yazhi/README.md) — repo-specific agent map; `.yazhi/STRUCTURE.md` is the layout standard.
+3. [`CONTRIBUTING.md`](./CONTRIBUTING.md) — web, Rust core and Android commands; PR expectations.
+4. [`README.md`](./README.md) — product, live URL, architecture.
+5. [`docs/README.md`](./docs/README.md) — current docs index, rules for new docs.
+6. [`docs/ANDROID_SETTINGS_GUIDE.md`](./docs/ANDROID_SETTINGS_GUIDE.md) — keyboard and settings structure.
+7. [`docs/SPEC_NATIVE_V2.md`](./docs/SPEC_NATIVE_V2.md) and [`docs/BRIDGE.md`](./docs/BRIDGE.md) — native scope and Kotlin ↔ Rust bridge.
+8. [`skills/README.md`](./skills/README.md) — repo-local skills pointer.
 
 ## Hard rules
 
