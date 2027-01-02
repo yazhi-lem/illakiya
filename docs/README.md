@@ -25,6 +25,7 @@ This file is the canonical map of the docs tree.
 |---|---|
 | [`research/SANGAM-MODEL.md`](research/SANGAM-MODEL.md) | Sangam Tamil model research |
 | [`research/huffman-map.md`](research/huffman-map.md) | PM0100 frequency map |
+| [`research/TAMIL_AGGLUTINATIVE_ENGINE.md`](research/TAMIL_AGGLUTINATIVE_ENGINE.md) | Agglutinative hardening: TPL-Bench, IndicNER, ThamizhiMorph, Agaram, Blood constraints |
 
 ## Architecture plans (orange / draft)
 
