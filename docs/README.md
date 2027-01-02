@@ -41,5 +41,5 @@ This file is the canonical map of the docs tree.
 
 - One H1; a `Status:`/`Owner:`/`Verified:` header on new or rewritten docs.
 - Add a row here in the same change as a new doc.
-- Retired docs go to `../archives/2026-11-20-docs-digest.md` (compressed), not a stale banner in place.
+- Retired docs are deleted; git history keeps them.
 - Generated status planning files were removed on 2026-11-21; do not relink to them.
