@@ -1,0 +1,13 @@
+namespace illakiya.engine
+
+test "tontru punarchi joins pulli before vowel" {
+    assert join("மண்", "அழகு") == "மணழகு"
+}
+
+test "idaiyinam inserts y between vowels" {
+    assert join("தா", "அம்மா") == "தாயம்மா"
+}
+
+test "plain join" {
+    assert join("தமிழ்", "நாடு") == "தமிழ்நாடு"
+}

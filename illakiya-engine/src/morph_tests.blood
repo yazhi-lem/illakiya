@@ -1,0 +1,30 @@
+namespace illakiya.engine
+
+test "agreement plural subject" {
+    assert correct_sentence("சிறுமிகள் புத்தகம் படித்தான்.").corrected == "சிறுமிகள் புத்தகம் படித்தார்கள்."
+    assert correct_sentence("அவர்கள் கடைக்கு போனான்.").corrected == "அவர்கள் கடைக்கு போனார்கள்."
+}
+
+test "agreement first person and feminine" {
+    assert correct_sentence("நான் அவனை பார்த்தான்.").corrected == "நான் அவனை பார்த்தேன்."
+    assert correct_sentence("அவள் பால் குடித்தான்.").corrected == "அவள் பால் குடித்தாள்."
+}
+
+test "agreement neuter and plural" {
+    assert correct_sentence("அவர்கள் புத்தகங்கள் படித்தது.").corrected == "அவர்கள் புத்தகங்கள் படித்தார்கள்."
+    assert correct_sentence("எனக்கு பசி வந்தான்.").corrected == "எனக்கு பசி வந்தது."
+}
+
+test "future time cue" {
+    assert correct_sentence("அவன் நாளை டெல்லி போனான்.").corrected == "அவன் நாளை டெல்லி போவான்."
+}
+
+test "double locative" {
+    assert correct_sentence("அவன் வீட்டில் உள்ளே இருக்கிறான்.").corrected == "அவன் வீட்டில் இருக்கிறான்."
+}
+
+test "case suffix numbering" {
+    assert case_of("ராமுவுடன்") == .Some("மூன்றாம் வேற்றுமை")
+    assert case_of("கடைக்கு") == .Some("நான்காம் வேற்றுமை")
+    assert case_of("வீட்டில்") == .Some("ஏழாம் வேற்றுமை")
+}
