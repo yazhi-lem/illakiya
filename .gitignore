@@ -42,3 +42,6 @@ __pycache__/
 *.tsbuildinfo
 web/vite.config.js
 web/vite.config.d.ts
+
+# local check.sh logs and throwaway envs
+.check/
