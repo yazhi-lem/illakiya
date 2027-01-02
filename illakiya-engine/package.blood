@@ -1,0 +1,6 @@
+Package {
+    name: "illakiya-engine"
+    version: "0.1.0"
+    src: "src"
+    toolchain: "0.0.29"
+}

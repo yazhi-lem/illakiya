@@ -1,0 +1,24 @@
+namespace illakiya.engine
+
+test "letters keep uyirmei and pulli clusters" {
+    let ls = letters("கொடி")
+    assert ls.len() == 2
+    assert ls[0].raw == "கொ"
+    assert ls[0].base == 0x0B95
+    assert ls[0].sign == 0x0BCA
+    assert ls[1].raw == "டி"
+}
+
+test "short and long vowels differ" {
+    assert ends_with_short_vowel("கொ")
+    assert ends_with_short_vowel("படி")
+    assert !ends_with_short_vowel("கா")
+    assert !ends_with_short_vowel("தமிழ்")
+    assert ends_with_pulli("தமிழ்")
+}
+
+test "stats count letters and marks" {
+    let s = stats("வணக்கம்")
+    assert s.letters == 5
+    assert s.letters_with_pulli == 2
+}

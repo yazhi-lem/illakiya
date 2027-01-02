@@ -1,0 +1,144 @@
+namespace illakiya.engine
+
+/// One Tamil letter: a base scalar plus any combining marks (vowel signs,
+/// pulli, au length mark). Tamil must be processed as letters, never bytes.
+pub struct Letter {
+    pub raw: str = ""
+    pub base: u32 = 0
+    pub sign: u32 = 0
+    pub is_pulli: bool = false
+}
+
+@derive(Copy)
+pub struct TextStats {
+    pub letters: u64 = 0
+    pub letters_with_pulli: u64 = 0
+    pub letters_with_sign: u64 = 0
+}
+
+pub fn is_combining(cp: u32) -> bool {
+    (cp >= 0x0BBE && cp <= 0x0BCD) || cp == 0x0BD7
+}
+
+pub fn is_vallinam(cp: u32) -> bool {
+    cp == 0x0B95 || cp == 0x0B9A || cp == 0x0B9F || cp == 0x0BA4 || cp == 0x0BAA || cp == 0x0BB1
+}
+
+pub fn is_mellinam(cp: u32) -> bool {
+    cp == 0x0B99 || cp == 0x0B9E || cp == 0x0BA3 || cp == 0x0BA8 || cp == 0x0BAE || cp == 0x0BA9
+}
+
+pub fn is_idaiyinam(cp: u32) -> bool {
+    cp == 0x0BAF || cp == 0x0BB0 || cp == 0x0BB2 || cp == 0x0BB5 || cp == 0x0BB4 || cp == 0x0BB3
+}
+
+pub fn is_ayutham(cp: u32) -> bool {
+    cp == 0x0B83
+}
+
+pub fn is_uyir(cp: u32) -> bool {
+    (cp >= 0x0B85 && cp <= 0x0B94) || cp == 0x0BD0
+}
+
+pub fn is_mei(cp: u32) -> bool {
+    is_vallinam(cp) || is_mellinam(cp) || is_idaiyinam(cp)
+}
+
+pub fn is_pulli_cp(cp: u32) -> bool {
+    cp == 0x0BCD
+}
+
+pub fn is_kuril(cp: u32) -> bool {
+    cp == 0x0B85 || cp == 0x0B87 || cp == 0x0B89 || cp == 0x0B8E || cp == 0x0B92
+}
+
+/// Split a word into Tamil letters. Non-Tamil characters become one-letter
+/// clusters so mixed/Tanglish text is preserved.
+pub fn letters(s: str) -> Vec<Letter> {
+    let out: Vec<Letter> = []
+    let cur_raw = std.bytes.Bytes.new()
+    let cur_base: u32 = 0
+    let cur_sign: u32 = 0
+    let cur_pulli: bool = false
+    let at: u64 = 0
+    while at < s.len() {
+        let d = std.text.decode_char(s, at)
+        let cp: u32 = d.c
+        let raw: view str = s[at..at + d.len]
+        if is_combining(cp) && cur_raw.len() > 0 {
+            cur_raw.push_str(raw.to_owned())
+            if is_pulli_cp(cp) {
+                cur_pulli = true
+                cur_sign = cp
+            } else if cur_sign == 0 {
+                cur_sign = cp
+            }
+        } else {
+            if cur_raw.len() > 0 {
+                out.push(Letter {
+                    raw: cur_raw.to_str() ?? "",
+                    base: cur_base,
+                    sign: cur_sign,
+                    is_pulli: cur_pulli
+                })
+                cur_raw.clear()
+            }
+            cur_raw.push_str(raw.to_owned())
+            cur_base = cp
+            cur_sign = 0
+            cur_pulli = false
+        }
+        at += d.len
+    }
+    if cur_raw.len() > 0 {
+        out.push(Letter {
+            raw: cur_raw.to_str() ?? "",
+            base: cur_base,
+            sign: cur_sign,
+            is_pulli: cur_pulli
+        })
+    }
+    out
+}
+
+pub fn vowel_of(l: Letter) -> u32 {
+    if is_ayutham(l.base) || l.is_pulli { return 0 }
+    if l.sign == 0x0BBE { return 0x0B86 }
+    if l.sign == 0x0BBF { return 0x0B87 }
+    if l.sign == 0x0BC0 { return 0x0B88 }
+    if l.sign == 0x0BC1 { return 0x0B89 }
+    if l.sign == 0x0BC2 { return 0x0B8A }
+    if l.sign == 0x0BC6 { return 0x0B8E }
+    if l.sign == 0x0BC7 { return 0x0B8F }
+    if l.sign == 0x0BC8 { return 0x0B90 }
+    if l.sign == 0x0BCA { return 0x0B92 }
+    if l.sign == 0x0BCB { return 0x0B93 }
+    if l.sign == 0x0BCC { return 0x0B94 }
+    if is_uyir(l.base) { return l.base }
+    if is_mei(l.base) { return 0x0B85 }
+    0
+}
+
+pub fn ends_with_short_vowel(w: str) -> bool {
+    let ls = letters(w)
+    if ls.len() == 0 { return false }
+    let last = ls[ls.len() - 1]
+    if last.is_pulli || is_ayutham(last.base) { return false }
+    is_kuril(vowel_of(last))
+}
+
+pub fn ends_with_pulli(w: str) -> bool {
+    let ls = letters(w)
+    if ls.len() == 0 { return false }
+    ls[ls.len() - 1].is_pulli
+}
+
+pub fn stats(w: str) -> TextStats {
+    let ls = letters(w)
+    let pulli: u64 = 0
+    let sign: u64 = 0
+    for l in ls {
+        if l.is_pulli { pulli += 1 } else if l.sign != 0 { sign += 1 }
+    }
+    TextStats { letters: ls.len(), letters_with_pulli: pulli, letters_with_sign: sign }
+}

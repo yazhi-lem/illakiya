@@ -1,0 +1,279 @@
+namespace illakiya.engine
+
+/// Agreement features carried by a Tamil finite verb.
+@derive(Copy)
+pub struct Agreement {
+    pub person: u64 = 3
+    pub number: u64 = 1
+    pub gender: u64 = 2
+}
+
+pub struct VerbSplit {
+    pub stem: str = ""
+    pub suffix: str = ""
+    pub agreement: Agreement = Agreement {}
+}
+
+pub struct Diagnostic {
+    pub rule: str = ""
+    pub message_ta: str = ""
+    pub suggestion: str = ""
+}
+
+pub struct Correction {
+    pub original: str = ""
+    pub corrected: str = ""
+    pub changed: bool = false
+    pub diagnostics: Vec<Diagnostic> = []
+}
+
+struct Token {
+    core: str = ""
+    tail: str = ""
+}
+
+pub const GENDER_MASC: u64 = 0
+pub const GENDER_FEM: u64 = 1
+pub const GENDER_NEUTER: u64 = 2
+pub const GENDER_HON: u64 = 3
+
+pub fn agreement_suffix(a: Agreement) -> str {
+    if a.person == 1 && a.number == 1 { return "ேன்" }
+    if a.person == 1 && a.number == 2 { return "ோம்" }
+    if a.person == 2 && a.number == 1 { return "ாய்" }
+    if a.person == 2 && a.number == 2 { return "ீர்கள்" }
+    if a.person == 3 && a.number == 1 && a.gender == GENDER_MASC { return "ான்" }
+    if a.person == 3 && a.number == 1 && a.gender == GENDER_FEM { return "ாள்" }
+    if a.person == 3 && a.number == 1 && a.gender == GENDER_NEUTER { return "து" }
+    if a.person == 3 && a.number == 1 && a.gender == GENDER_HON { return "ார்" }
+    "ார்கள்"
+}
+
+fn strip_suffix(w: str, suf: str) -> Option<str> {
+    if w.ends_with(suf) && w.len() > suf.len() {
+        .Some(w[0..w.len() - suf.len()].clone())
+    } else {
+        .None
+    }
+}
+
+pub fn pronoun_subject(w: str) -> Option<Agreement> {
+    if w == "நான்" { return .Some(Agreement { person: 1, number: 1, gender: GENDER_NEUTER }) }
+    if w == "நாம்" || w == "நாங்கள்" { return .Some(Agreement { person: 1, number: 2, gender: GENDER_NEUTER }) }
+    if w == "நீ" { return .Some(Agreement { person: 2, number: 1, gender: GENDER_NEUTER }) }
+    if w == "நீங்கள்" || w == "தாங்கள்" { return .Some(Agreement { person: 2, number: 2, gender: GENDER_HON }) }
+    if w == "அவன்" || w == "இவன்" || w == "உவன்" { return .Some(Agreement { person: 3, number: 1, gender: GENDER_MASC }) }
+    if w == "அவள்" || w == "இவள்" || w == "உவள்" { return .Some(Agreement { person: 3, number: 1, gender: GENDER_FEM }) }
+    if w == "அவர்" || w == "இவர்" { return .Some(Agreement { person: 3, number: 1, gender: GENDER_HON }) }
+    if w == "அவர்கள்" || w == "இவர்கள்" { return .Some(Agreement { person: 3, number: 2, gender: GENDER_HON }) }
+    if w == "அது" || w == "இது" || w == "எது" { return .Some(Agreement { person: 3, number: 1, gender: GENDER_NEUTER }) }
+    if w == "அவை" || w == "இவை" { return .Some(Agreement { person: 3, number: 2, gender: GENDER_NEUTER }) }
+    .None
+}
+
+pub fn is_case_suffixed(w: str) -> bool {
+    let wl = letters(w).len()
+    if w.ends_with("க்கு") && wl > 2 { return true }
+    if w.ends_with("ுடன்") && wl > 2 { return true }
+    if w.ends_with("ோடு") && wl > 2 { return true }
+    if w.ends_with("ால்") && wl > 1 { return true }
+    if w.ends_with("ில்") && wl > 1 { return true }
+    if w.ends_with("ின்") && wl > 1 { return true }
+    if w.ends_with("ிடம்") && wl > 2 { return true }
+    if w.ends_with("ை") && wl > 1 { return true }
+    if w.ends_with("ஐ") && wl > 1 { return true }
+    false
+}
+
+pub fn case_of(w: str) -> Option<str> {
+    let wl = letters(w).len()
+    if w.ends_with("ுடன்") && wl > 2 { return .Some("மூன்றாம் வேற்றுமை") }
+    if w.ends_with("உடன்") && wl > 2 { return .Some("மூன்றாம் வேற்றுமை") }
+    if w.ends_with("ோடு") && wl > 2 { return .Some("மூன்றாம் வேற்றுமை") }
+    if w.ends_with("ால்") && wl > 1 { return .Some("மூன்றாம் வேற்றுமை") }
+    if w.ends_with("க்கு") && wl > 2 { return .Some("நான்காம் வேற்றுமை") }
+    if w.ends_with("ின்") && wl > 1 { return .Some("ஐந்தாம் வேற்றுமை") }
+    if w.ends_with("ில்") && wl > 1 { return .Some("ஏழாம் வேற்றுமை") }
+    if w.ends_with("ுடைய") && wl > 2 { return .Some("ஆறாம் வேற்றுமை") }
+    if w.ends_with("ை") && wl > 1 { return .Some("இரண்டாம் வேற்றுமை") }
+    .None
+}
+
+pub fn verb_agreement(w: str) -> Option<VerbSplit> {
+    if strip_suffix(w, "ார்கள்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ார்கள்", agreement: Agreement { person: 3, number: 2, gender: GENDER_HON } })
+    }
+    if strip_suffix(w, "ீர்கள்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ீர்கள்", agreement: Agreement { person: 2, number: 2, gender: GENDER_HON } })
+    }
+    if strip_suffix(w, "ோம்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ோம்", agreement: Agreement { person: 1, number: 2, gender: GENDER_NEUTER } })
+    }
+    if strip_suffix(w, "ேன்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ேன்", agreement: Agreement { person: 1, number: 1, gender: GENDER_NEUTER } })
+    }
+    if strip_suffix(w, "ாய்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ாய்", agreement: Agreement { person: 2, number: 1, gender: GENDER_NEUTER } })
+    }
+    if strip_suffix(w, "ான்") is .Some(stem) {
+        if pronoun_subject(stem).is_none() && !is_case_suffixed(stem) {
+            return .Some(VerbSplit { stem, suffix: "ான்", agreement: Agreement { person: 3, number: 1, gender: GENDER_MASC } })
+        }
+    }
+    if strip_suffix(w, "ாள்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ாள்", agreement: Agreement { person: 3, number: 1, gender: GENDER_FEM } })
+    }
+    if strip_suffix(w, "ார்") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "ார்", agreement: Agreement { person: 3, number: 1, gender: GENDER_HON } })
+    }
+    if strip_suffix(w, "து") is .Some(stem) {
+        return .Some(VerbSplit { stem, suffix: "து", agreement: Agreement { person: 3, number: 1, gender: GENDER_NEUTER } })
+    }
+    .None
+}
+
+pub fn detect_tense(stem: str) -> str {
+    if stem.ends_with("கிற") || stem.ends_with("கின்ற") { return "present" }
+    if stem.ends_with("வ") || stem.ends_with("ப்ப") { return "future" }
+    "past"
+}
+
+pub fn future_stem(stem: str) -> str {
+    if stem == "போன" { return "போவ" }
+    if stem == "வந்த" { return "வருவ" }
+    if stem == "சென்ற" { return "செல்வ" }
+    if stem == "படித்த" { return "படிப்ப" }
+    if stem == "செய்த" { return "செய்வ" }
+    if stem == "கொடுத்த" { return "கொடுப்ப" }
+    if stem == "பார்த்த" { return "பார்ப்ப" }
+    if stem == "சொன்ன" { return "சொல்வ" }
+    if stem == "குடித்த" { return "குடிப்ப" }
+    if stem == "இருந்த" { return "இருப்ப" }
+    if stem.ends_with("ன") {
+        let b = std.text.Builder.new()
+        b.push_str(stem[0..stem.len() - 3])
+        b.push_str("வ")
+        return b.to_str()
+    }
+    stem.clone()
+}
+
+fn trim_suffix_punct(t: str) -> (str, str) {
+    let end = t.len()
+    if end == 0 { return ("", "") }
+    let punct = t.ends_with(".") || t.ends_with(",") || t.ends_with("!")
+        || t.ends_with("?") || t.ends_with(";") || t.ends_with(":")
+    if punct {
+        return (t[0..end - 1].clone(), t[end - 1..end].clone())
+    }
+    (t.clone(), "")
+}
+
+pub fn tokenize(sentence: str) -> Vec<Token> {
+    let out: Vec<Token> = []
+    for raw in sentence.split(" ") {
+        if raw.len() == 0 { continue }
+        let (core, tail) = trim_suffix_punct(raw)
+        out.push(Token { core, tail })
+    }
+    out
+}
+
+fn looks_plural_noun(w: str) -> bool {
+    w.ends_with("கள்") || w.ends_with("ங்கள்") || w.ends_with("ர்கள்") || w.ends_with("மக்கள்")
+}
+
+fn subject_from_tokens(tokens: Vec<Token>) -> Option<(Agreement, u64)> {
+    for i in 0..tokens.len() {
+        if pronoun_subject(tokens[i].core) is .Some(a) {
+            return .Some((a, i))
+        }
+    }
+    for i in 0..tokens.len() {
+        if looks_plural_noun(tokens[i].core) && !is_case_suffixed(tokens[i].core) {
+            return .Some((Agreement { person: 3, number: 2, gender: GENDER_HON }, i))
+        }
+    }
+    for i in 0..tokens.len() {
+        let c = tokens[i].core
+        if c.len() > 0 && !is_case_suffixed(c) && pronoun_subject(c).is_none() && verb_agreement(c).is_none() {
+            return .Some((Agreement { person: 3, number: 1, gender: GENDER_NEUTER }, i))
+        }
+    }
+    .None
+}
+
+fn find_verb(tokens: Vec<Token>, subject_idx: u64) -> Option<u64> {
+    let i = tokens.len()
+    while i > 0 {
+        i -= 1
+        if i == subject_idx { continue }
+        if pronoun_subject(tokens[i].core).is_some() { continue }
+        if verb_agreement(tokens[i].core).is_some() { return .Some(i) }
+    }
+    .None
+}
+
+/// Check and correct subject–verb agreement, time cue mismatch and redundant
+/// double locatives. Pure Blood, no host calls.
+pub fn correct_sentence(sentence: str) -> Correction {
+    let tokens = tokenize(sentence)
+    let diagnostics: Vec<Diagnostic> = []
+    if tokens.len() == 0 {
+        return Correction { original: sentence.clone(), corrected: sentence.clone(), changed: false, diagnostics }
+    }
+    let found = subject_from_tokens(tokens)
+    if found is .None {
+        return Correction { original: sentence.clone(), corrected: sentence.clone(), changed: false, diagnostics }
+    }
+    let (subject, subj_idx) = found ?? (Agreement {}, 0u64)
+    let future = sentence.contains("நாளை")
+    let verb_idx: Option<u64> = find_verb(tokens, subj_idx)
+    let replacement: str = ""
+    let replace_at: u64 = 999999
+    if verb_idx is .Some(vi) {
+        if verb_agreement(tokens[vi].core) is .Some(vs) {
+            let final_stem: str = if future && detect_tense(vs.stem) == "past" { future_stem(vs.stem) } else { vs.stem }
+            let suf = agreement_suffix(subject)
+            let b = std.text.Builder.new()
+            b.push_str(final_stem)
+            b.push_str(suf)
+            let new_core = b.to_str()
+            if new_core != tokens[vi].core {
+                replace_at = vi
+                replacement = new_core.clone()
+                diagnostics.push(Diagnostic {
+                    rule: if future { "tense" } else { "agreement" },
+                    message_ta: if future { "நாளைய செயலை எதிர்கால வினையால் எழுத வேண்டும்." } else { "வினை எழுவாய்க்கு ஏற்ப மாற வேண்டும்." },
+                    suggestion: new_core.clone()
+                })
+            }
+        }
+    }
+    // Double locative: drop உள்ளே/உள்ளும் after an இல்/இன் form.
+    let skip_idx: u64 = 999999
+    if tokens.len() > 1 {
+        for i in 0..tokens.len() - 1 {
+            let a = tokens[i].core
+            let b = tokens[i + 1].core
+            if (a.ends_with("ில்") || a.ends_with("ின்")) && (b == "உள்ளே" || b == "உள்ளும்") {
+                skip_idx = i + 1
+                diagnostics.push(Diagnostic {
+                    rule: "double_locative",
+                    message_ta: "இடப்பொருள் இரண்டு முறை வந்துள்ளது — ஒன்றை மட்டும் வைக்கவும்.",
+                    suggestion: "ஒன்றை மட்டும் பயன்படுத்தவும்."
+                })
+            }
+        }
+    }
+    let out = std.text.Builder.new()
+    for i in 0..tokens.len() {
+        if i == skip_idx { continue }
+        if i > 0 { out.push_str(" ") }
+        if i == replace_at { out.push_str(replacement) } else { out.push_str(tokens[i].core) }
+        out.push_str(tokens[i].tail)
+    }
+    let corrected = out.to_str()
+    let changed = corrected != sentence
+    Correction { original: sentence.clone(), corrected, changed, diagnostics }
+}

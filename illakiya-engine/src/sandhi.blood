@@ -1,0 +1,46 @@
+namespace illakiya.engine
+
+/// Join two words with the sandhi rules that matter most for Tamil compounds.
+/// Returns the joined text; the caller can show the rule separately when needed.
+pub fn join(w1: str, w2: str) -> str {
+    if w1.len() == 0 || w2.len() == 0 { return join_plain(w1, w2) }
+    let ls2 = illakiya.engine.letters(w2)
+    if ls2.len() == 0 { return join_plain(w1, w2) }
+    let first = ls2[0]
+    let last = illakiya.engine.letters(w1)
+    if last.len() == 0 { return join_plain(w1, w2) }
+    let tail = last[last.len() - 1]
+    // Tontru punarchi: pulli drops before a vowel; an initial அ is absorbed
+    // as the inherent vowel of the preceding consonant (மண் + அழகு -> மணழகு).
+    if tail.is_pulli && illakiya.engine.is_uyir(first.base) {
+        let b = std.text.Builder.new()
+        b.push_str(w1[0..w1.len() - 3])
+        if first.base == 0x0B85 && first.sign == 0 {
+            b.push_str(w2[first.raw.len()..w2.len()])
+        } else {
+            b.push_str(w2)
+        }
+        return b.to_str()
+    }
+    // Idaiyinam: a vowel-final word + vowel-initial word inserts y.
+    if !tail.is_pulli && illakiya.engine.is_uyir(first.base) && w1.len() > 0 {
+        let b = std.text.Builder.new()
+        b.push_str(w1)
+        if first.base == 0x0B85 && first.sign == 0 {
+            b.push_str("ய")
+            b.push_str(w2[first.raw.len()..w2.len()])
+        } else {
+            b.push_str("ய்")
+            b.push_str(w2)
+        }
+        return b.to_str()
+    }
+    join_plain(w1, w2)
+}
+
+pub fn join_plain(w1: str, w2: str) -> str {
+    let b = std.text.Builder.new()
+    b.push_str(w1)
+    b.push_str(w2)
+    b.to_str()
+}
