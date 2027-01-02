@@ -31,6 +31,8 @@ Use the shared [`yazhi-skills`](https://github.com/yazhi-lem/yazhi-skills) workf
 
 Keyboard/offline rule: nothing typed leaves the phone and the Android keyboard must not request `INTERNET`; Rust core owns language logic; process Tamil by grapheme cluster and never letter-space Tamil; name any platform (web, Rust, Android) you could not verify under Gaps.
 
+## Final goals
+
 1. Ship one release-ready Tamil keyboard and writer across web and Android, with the Rust core owning PM0100 layout, dictionary and language rules.
 2. Keep privacy as the default: the offline writer works without a network and nothing typed leaves the phone.
 3. Deliver native-reviewed Tamil copy, accessible UI and store-ready Android plus live `illakiya.yazhi.dev`.
